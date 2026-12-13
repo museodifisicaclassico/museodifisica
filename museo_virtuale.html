@@ -18,9 +18,12 @@ button{background:var(--bg);color:var(--fg);border:0;border-radius:16px;padding:
 #card img{width:100%;border-radius:8px;margin-bottom:8px;display:block}
 #card small{display:block;opacity:.7;margin:2px 0 6px}#card p{margin:4px 0 10px}
 #card a{color:var(--ac);font-weight:600;margin-right:12px}#card button{background:var(--ac);color:#fff;float:right}
+#sw{position:relative}#srch{padding:6px 12px;border:0;border-radius:16px;background:var(--bg);color:var(--fg);font:inherit;width:190px}
+#sres{display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:280px;max-height:55vh;overflow:auto;background:var(--bg);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:6;padding:4px}
+#sres button{display:block;width:100%;text-align:left;border-radius:8px}#sres small{opacity:.65;margin-left:6px}
 #hint{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:100%;text-align:center;font-size:12px;color:#aab;padding:0 8px;box-sizing:border-box}
 </style></head><body>
-<div id="ui"><div id="top"><b>🏛 Museo di Fisica · Liceo Classico Pescara</b><span id="nav"></span><button id="vr" disabled>Entra in VR</button></div>
+<div id="ui"><div id="top"><b>🏛 Museo di Fisica · Liceo Classico Pescara</b><span id="nav"></span><span id="sw"><input id="srch" type="search" placeholder="Cerca uno strumento…" autocomplete="off"><div id="sres"></div></span><button id="vr" disabled>Entra in VR</button></div>
 <div id="mv"><button id="up">▲</button><button id="dn">▼</button></div>
 <div id="st"><button id="pv">‹ Strumento</button><button id="nx">Strumento ›</button></div>
 <div id="card" hidden></div>
@@ -312,6 +315,7 @@ SK('Piano inclinato in metallo','1_exY1ut4T0Bb42SfNTTfHuvYi1o22tml','simulatore_
 YT['Piano inclinato in metallo']='https://drive.google.com/file/d/1WHt_tIAd-KPz6XWKvKMMJPKSv4a3-dnh/view?usp=sharing';
 SK('Macchina di Van de Graaff','','','Generatore elettrostatico: un nastro porta la carica fino alla cupola metallica');
 YT['Macchina di Van de Graaff']='https://drive.google.com/file/d/1e9356Y7gBUnN6siICzWkb3Ck5LKHkVCK/view?usp=sharing';
+SK('Pendolo di Waltenhofen','1QGa5O9rZn8-fBl776eATIi5J4A1Z_J_V','pendolo_di_waltenhofen_simulazione_interattiva.html','Il conduttore di rame in oscillazione viene frenato dal campo magnetico (correnti di Foucault)');
 YT['Tubi comunicanti']='https://drive.google.com/file/d/1vFcjUB6iKdAeMJBFdhqQD2dUp5FFhEHN/view?usp=drive_link';
 {const mm=D.find(d=>d[1]=='Manometro metallico');mm[2]='bars';mm[3]='1MLoTXnLsR9L4P_eYsc1KTaxsz14mqclr';mm[5]='Manometro di Bourdon: il tubo curvo si deforma con la pressione e sposta l’indice'}
 // ---- armadi come nel museo reale (A, B, C in legno; quattro armadi verdi). Ripiani dall'alto in basso, strumenti da sinistra a destra ----
@@ -373,6 +377,16 @@ const nextIdx=dir=>{const p=ORD.indexOf(cur);if(p<0)return dir>0?ORD[0]:ORD[ORD.
 const nav=document.getElementById('nav');['Ingresso'].concat(CAB.map(c=>c.n)).forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(i-1);nav.appendChild(b)});go(-1);
 const qs=new URLSearchParams(location.search).get('strumento');if(qs){const qi=D.findIndex(d=>slug(d[1])==qs);if(qi>=0){stand(qi);show(qi)}}
 pv.onclick=()=>stand(nextIdx(-1));nx.onclick=()=>stand(nextIdx(1));
+// ---- ricerca strumento ----
+const nz=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const sr=document.getElementById('srch'),sres=document.getElementById('sres');
+const cabOf=i=>{const c=CAB.find(c=>c.s.some(r=>r.indexOf(D[i][1])>=0));return c?c.n:''};
+function goI(i){sres.innerHTML='';sres.style.display='none';sr.value=D[i][1];stand(i);show(i);sr.blur()}
+sr.addEventListener('input',()=>{const q=nz(sr.value.trim());sres.innerHTML='';if(!q){sres.style.display='none';return}const m=[];D.forEach((d,i)=>{if(ST[i]&&nz(d[1]).indexOf(q)>=0)m.push(i)});
+ m.slice(0,12).forEach(i=>{const b=document.createElement('button');b.innerHTML=D[i][1]+'<small>'+cabOf(i)+'</small>';b.onclick=()=>goI(i);sres.appendChild(b)});sres.style.display=m.length?'block':'none'});
+sr.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'){const b=sres.querySelector('button');if(b)b.click()}});
+sr.addEventListener('keyup',e=>e.stopPropagation());
+
 [[up,'w'],[dn_=document.getElementById('dn'),'s']].forEach(([b,k])=>{b.onpointerdown=e=>{e.stopPropagation();keys[k]=1};['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>delete keys[k]))});
 cvs.addEventListener('pointerdown',e=>dn={x:e.clientX,y:e.clientY,m:0});
 addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m+=Math.abs(dx)+Math.abs(dy);dn.x=e.clientX;dn.y=e.clientY;yaw-=dx*.004;pit=Math.max(-1.2,Math.min(1.2,pit-dy*.004));rig.rotation.y=yaw;cam.rotation.x=pit});
